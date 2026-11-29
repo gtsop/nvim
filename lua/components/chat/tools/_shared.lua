@@ -235,6 +235,22 @@ function M.match_glob(path, glob)
   if not glob or glob == "" then
     return true
   end
+  
+  -- Validate and sanitize glob pattern to handle malformed patterns
+  local open_brackets = 0
+  for i = 1, #glob do
+    if string.sub(glob, i, i) == "[" then
+      open_brackets = open_brackets + 1
+    elseif string.sub(glob, i, i) == "]" then
+      open_brackets = open_brackets - 1
+    end
+  end
+  
+  -- Reject malformed patterns with unmatched brackets
+  if open_brackets ~= 0 then
+    return false
+  end
+  
   local pattern = "^"
     .. glob:gsub("([%^%$%(%)%%%.%[%]%+%-%])", "%%%1"):gsub("%*", ".*"):gsub("%?", ".")
     .. "$"

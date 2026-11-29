@@ -13,6 +13,8 @@ local leftPanel = Panel:new({
   position = "left",
 })
 
+require("components.image-paste.controller")
+
 ---------------------------
 -- AUTOCOMPLETE
 ---------------------------

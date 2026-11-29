@@ -46,11 +46,11 @@ local function exec(args, ide)
     table.insert(slice, lines[i])
   end
 
-  local body = string.format("lines %d-%d of %d\n%s", start_line, end_line, total, shared.format_lines(slice, start_line))
+  local body =
+    string.format("lines %d-%d of %d\n%s", start_line, end_line, total, shared.format_lines(slice, start_line))
   local remaining = total - end_line
   if remaining > 0 then
-    body = body
-      .. string.format("\n... truncated (%d more lines; use start_line/end_line or offset/limit)", remaining)
+    body = body .. string.format("\n... truncated (%d more lines; use start_line/end_line or offset/limit)", remaining)
   end
 
   return shared.truncate_text(body, args.max_bytes)
@@ -101,4 +101,5 @@ return {
   exec = exec,
   name = name,
   schema = schema,
+  mutates = false,
 }

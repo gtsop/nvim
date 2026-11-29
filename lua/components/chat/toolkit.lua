@@ -17,6 +17,7 @@ function Toolkit.new(opts)
   local tools = {}
   local tool_names = {}
   local tool_schemas = {}
+  local tool_schemas_immutable = {}
 
   for _, file in ipairs(tool_files) do
     local tool = require("components.chat.tools." .. basename(file[1], true))
@@ -24,11 +25,20 @@ function Toolkit.new(opts)
       tools[tool.name] = tool
       table.insert(tool_names, tool.name)
       table.insert(tool_schemas, tool.schema)
+      if not tool.mutates then
+        table.insert(tool_schemas_immutable, tool.schema)
+      end
     end
   end
 
-  function self.list()
-    return tool_schemas
+  function self.list(mode)
+    mode = mode or "agent"
+
+    if mode == "agent" then
+      return tool_schemas
+    elseif mode == "ask" then
+      return tool_schemas_immutable
+    end
   end
 
   function self.exec(name, args, ide)

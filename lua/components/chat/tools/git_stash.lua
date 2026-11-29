@@ -125,8 +125,7 @@ local function exec_show(args)
   local slice, total, remaining = shared.paginate(lines, offset, limit)
   local body = table.concat(slice, "\n")
   if remaining > 0 then
-    body = body
-      .. string.format("\n... truncated (%d more of %d lines; use offset/limit)", remaining, total)
+    body = body .. string.format("\n... truncated (%d more of %d lines; use offset/limit)", remaining, total)
   end
   return shared.truncate_text(body, args.max_bytes)
 end
@@ -257,4 +256,5 @@ return {
   exec = exec,
   name = name,
   schema = schema,
+  mutates = true,
 }

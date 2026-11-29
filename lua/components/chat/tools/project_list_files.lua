@@ -45,8 +45,7 @@ local function exec(args, ide)
 
   local body = table.concat(slice, "\n")
   if remaining > 0 then
-    body = body
-      .. string.format("\n... truncated (%d more of %d total; use offset/limit)", remaining, total)
+    body = body .. string.format("\n... truncated (%d more of %d total; use offset/limit)", remaining, total)
   elseif total == 0 then
     body = "(no files matched)"
   end
@@ -93,4 +92,5 @@ return {
   exec = exec,
   name = name,
   schema = schema,
+  mutates = false,
 }

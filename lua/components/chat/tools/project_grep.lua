@@ -89,7 +89,8 @@ local function exec(args, ide)
 
   -- rg/grep: 0 = matches, 1 = no matches, >=2 = error
   if result.code > 1 then
-    return "Error: search failed: " .. shared.truncate_text(result.stderr ~= "" and result.stderr or result.stdout, 2000)
+    return "Error: search failed: "
+      .. shared.truncate_text(result.stderr ~= "" and result.stderr or result.stdout, 2000)
   end
 
   local lines = {}
@@ -112,8 +113,7 @@ local function exec(args, ide)
 
   local body = table.concat(slice, "\n")
   if remaining > 0 then
-    body = body
-      .. string.format("\n... truncated (%d more of %d total; use offset/limit)", remaining, total)
+    body = body .. string.format("\n... truncated (%d more of %d total; use offset/limit)", remaining, total)
   end
   return shared.truncate_text(body, args.max_bytes)
 end
@@ -171,4 +171,5 @@ return {
   exec = exec,
   name = name,
   schema = schema,
+  mutates = false,
 }

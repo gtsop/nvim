@@ -9,7 +9,6 @@ function Ollama:new(args)
 
   return setmetatable({
     model = nil,
-    tools = args.tools,
     on_end = nil,
     on_stream = nil,
     prompt_job_id = nil,
@@ -47,7 +46,7 @@ function Ollama:prompt(args)
     options = { temperature = 0.2, num_ctx = 32768 },
     stream = true,
     -- think = true,
-    tools = self.tools,
+    tools = args.tools,
   }, function(_, data)
     for _, line in ipairs(data) do
       if line and line ~= "" then

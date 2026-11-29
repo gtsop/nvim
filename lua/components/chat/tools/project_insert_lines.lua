@@ -45,12 +45,7 @@ local function exec(args, ide)
   if write_err then
     return write_err
   end
-  return string.format(
-    "Inserted %d line(s) at line %d in %s",
-    #insert,
-    start_line,
-    shared.relativize(path)
-  )
+  return string.format("Inserted %d line(s) at line %d in %s", #insert, start_line, shared.relativize(path))
 end
 
 local name = "project.insert_lines"
@@ -86,4 +81,5 @@ return {
   exec = exec,
   name = name,
   schema = schema,
+  mutates = true,
 }

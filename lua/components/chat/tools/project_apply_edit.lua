@@ -118,4 +118,5 @@ return {
   exec = exec,
   name = name,
   schema = schema,
+  mutates = true,
 }

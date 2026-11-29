@@ -3,6 +3,7 @@
 local M = {
   _enabled = false,
   items = {},
+  mutates = false,
 }
 
 function M.write(todos)

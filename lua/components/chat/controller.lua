@@ -11,7 +11,7 @@ local input = require("input")
 local toolkit = Toolkit:new()
 -- REVIEW(chat-tools): consider per-model tool subsets when wiring toolkit.list()
 -- into Ollama for small-context models. Arbitrary shell is forbidden by toolkit/_shared.
-local ollama = Ollama:new({ tools = toolkit.list() })
+local ollama = Ollama:new()
 
 --ollama:select_model("gemma4:31b")
 --ollama:select_model("qwen2.5-coder:3b")
@@ -72,14 +72,23 @@ function ChatController.new(opts)
 
   vim.api.nvim_create_user_command("ChatShow", self.show, { nargs = 0 })
 
+  local mode = "agent"
   vim.keymap.set("n", "<CR>", function()
     self.update_status("reasoning...")
     local prompt = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+    local mode_probe = prompt:sub(1, 2)
+    if mode_probe == "q:" then
+      mode = "ask"
+    elseif mode_probe == "a:" then
+      mode = "agent"
+    end
+
     table.insert(chat_history, {
       role = "user",
       content = prompt,
     })
     ollama:prompt({
+      tools = toolkit.list(mode),
       messages = chat_history,
       on_stream = function(response)
         engine.print_text(response)
@@ -112,6 +121,9 @@ function ChatController.new(opts)
   function self.update_status(status)
     status = status or ""
     vim.wo.winbar = "("
+      .. "["
+      .. mode
+      .. "]"
       .. ollama:get_model()
       .. " - "
       .. string.format("%.1f%%%%", ollama:get_context_usage())

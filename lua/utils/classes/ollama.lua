@@ -112,6 +112,30 @@ function Ollama:prompt(args)
   end, false)
 end
 
+function Ollama:decide(args)
+  if not self.model then
+    vim.print('Ollama: please select a model (ollama:select_model("model_name")')
+    return
+  end
+
+  self.prompt_job_id = curl("/v1/systemone", {
+    state = args.state,
+    model = self.model,
+    questions = args.questions,
+  }, function(_, data)
+    if type(data[1]) == "string" then
+      local ok, decoded = pcall(vim.json.decode, data[1])
+      if not ok then
+        return
+      end
+      data = decoded
+    end
+    if args.on_end then
+      args.on_end(data.answers, data)
+    end
+  end, false)
+end
+
 function Ollama:cancel()
   if self.prompt_job_id then
     vim.fn.jobstop(self.prompt_job_id)

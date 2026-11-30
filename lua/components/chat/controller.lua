@@ -2,7 +2,7 @@ local ChatController = {}
 ChatController.__index = ChatController
 
 local Toolkit = require("components.chat.toolkit")
-
+local PromptParser = require("components.chat.agents.prompt-parser")
 local log = require("utils.log")
 local Panel = require("utils.ui.panel")
 local Ollama = require("utils.classes.ollama")
@@ -12,6 +12,7 @@ local toolkit = Toolkit:new()
 -- REVIEW(chat-tools): consider per-model tool subsets when wiring toolkit.list()
 -- into Ollama for small-context models. Arbitrary shell is forbidden by toolkit/_shared.
 local ollama = Ollama:new()
+local parser = PromptParser:new()
 
 --ollama:select_model("gemma4:31b")
 --ollama:select_model("qwen2.5-coder:3b")
@@ -19,10 +20,7 @@ local ollama = Ollama:new()
 --ollama:select_model("qwen3:4b")
 --ollama:select_model("gemma3:1b")
 ollama:select_model("qwen3.5:9b")
-
-local isAsking
-
-local plans = {}
+parser:select_model()
 
 local engine_prompt = {
   role = "system",
@@ -76,34 +74,34 @@ function ChatController.new(opts)
   vim.keymap.set("n", "<CR>", function()
     self.update_status("reasoning...")
     local prompt = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
-    local mode_probe = prompt:sub(1, 2)
-    if mode_probe == "q:" then
-      mode = "ask"
-    elseif mode_probe == "a:" then
-      mode = "agent"
-    end
 
-    table.insert(chat_history, {
-      role = "user",
-      content = prompt,
-    })
-    ollama:prompt({
-      tools = toolkit.list(mode),
-      messages = chat_history,
-      on_stream = function(response)
-        engine.print_text(response)
-      end,
-      on_end = function(response)
-        self.update_status("ok")
-        engine.print_text(response)
-      end,
-      on_call_tool = function(tool_name, tool_args)
-        self.update_status("[tool][start] " .. tool_name)
-        local result = toolkit.exec(tool_name, tool_args, self.ide)
-        self.update_status("[tool][end] " .. tool_name)
-        return result
-      end,
-    })
+    -- Detect intent: manual override (a:/q:) takes precedence, otherwise use JEV model
+    parser:classify_prompt(prompt, function(detected_mode)
+      -- Default to agent mode if classification fails or returns nil
+      mode = detected_mode or "agent"
+
+      table.insert(chat_history, {
+        role = "user",
+        content = prompt,
+      })
+      ollama:prompt({
+        tools = toolkit.list(mode),
+        messages = chat_history,
+        on_stream = function(response)
+          engine.print_text(response)
+        end,
+        on_end = function(response)
+          self.update_status("ok")
+          engine.print_text(response)
+        end,
+        on_call_tool = function(tool_name, tool_args)
+          self.update_status("[tool][start] " .. tool_name)
+          local result = toolkit.exec(tool_name, tool_args, self.ide)
+          self.update_status("[tool][end] " .. tool_name)
+          return result
+        end,
+      })
+    end)
   end, {
     buffer = buffer,
   })

@@ -302,6 +302,16 @@ end
 -- Safe filesystem ops (always re-check project jail)
 --------------------------------------------------------------------------
 
+local function reload_buffer(path)
+  local bufnr = vim.fn.bufnr(path)
+  if bufnr == -1 or not vim.api.nvim_buf_is_loaded(bufnr) then
+    return
+  end
+  vim.api.nvim_buf_call(bufnr, function()
+    vim.cmd("edit!")
+  end)
+end
+
 function M.read_lines(path)
   local resolved, err = M.resolve_project_path(path, { must_exist = true })
   if err then
@@ -328,6 +338,7 @@ function M.write_lines(path, lines)
     return "SecurityError: path is outside the project"
   end
   vim.fn.writefile(lines, resolved)
+  reload_buffer(resolved)
   return nil
 end
 
@@ -346,6 +357,7 @@ function M.write_file(path, content)
   end
   file:write(content or "")
   file:close()
+  reload_buffer(resolved)
   return resolved, nil
 end
 

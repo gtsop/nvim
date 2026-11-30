@@ -143,12 +143,19 @@ function ChatController.new(opts)
     end)
   end
 
+  function self.set_model(model)
+    if model and #model.args then
+      ollama:select_model(model.args)
+    end
+  end
+
   function self.clear_chat_history()
     chat_history = { engine_prompt }
   end
 
   vim.api.nvim_create_user_command("ChatDebugHistory", self.print_history, { nargs = 0 })
   vim.api.nvim_create_user_command("ChatSelectModel", self.show_model_selection_ui, { nargs = 0 })
+  vim.api.nvim_create_user_command("ChatSetModel", self.set_model, { nargs = 1 })
   vim.api.nvim_create_user_command("ChatNew", self.clear_chat_history, { nargs = 0 })
 end
 

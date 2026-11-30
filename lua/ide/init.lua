@@ -264,4 +264,16 @@ function M.get_current_line()
   return vim.api.nvim_win_get_cursor(0)[1]
 end
 
+---------------------------
+-- PROJECT LOCAL CONFIG
+---------------------------
+
+local project_nvim = project_dir .. "/.nvim.lua"
+if is_file(project_nvim) then
+  local config = dofile(project_nvim)
+  if config and type(config.init) == "function" then
+    config.init(ide)
+  end
+end
+
 return M

@@ -1,8 +1,32 @@
 local Ollama = {}
 Ollama.__index = Ollama
 
-local last_curl_request = {}
-local last_curl_response = {}
+local http = require("utils.http")
+
+local BASE_URL = "http://localhost:11434"
+
+local function get_context_length(model_info)
+  if type(model_info) ~= "table" then
+    return nil
+  end
+
+  for key, value in pairs(model_info) do
+    if type(key) == "string" and key:match("%.context_length$") and type(value) == "number" then
+      return value
+    end
+  end
+
+  return nil
+end
+
+local function curl(endpoint, data, on_stdout, stdout_buffered)
+  return http.curl({
+    url = BASE_URL .. endpoint,
+    data = data,
+    stdout_buffered = stdout_buffered,
+    on_stdout = on_stdout,
+  })
+end
 
 function Ollama:new(args)
   args = args or {}
@@ -21,7 +45,7 @@ function Ollama:select_model(model)
   self:get_model_capabilities()
 end
 
-function Ollama:get_model(model)
+function Ollama:get_model()
   return self.model
 end
 
@@ -175,58 +199,6 @@ function Ollama:get_tokens_per_second()
   return count / (duration_ns / 1e9)
 end
 
-function get_context_length(model_info)
-  if type(model_info) ~= "table" then
-    return nil
-  end
-
-  for key, value in pairs(model_info) do
-    if type(key) == "string" and key:match("%.context_length$") and type(value) == "number" then
-      return value
-    end
-  end
-
-  return nil
-end
-
-function curl(endpoint, data, on_stdout, stdout_buffered)
-  local args = {
-    "curl",
-    "-sN",
-    "http://localhost:11434" .. endpoint,
-    "-H",
-    "Content-Type: application/json",
-  }
-
-  if data ~= nil then
-    vim.list_extend(args, {
-      "--data-binary",
-      "@-",
-    })
-  end
-
-  last_curl_request = { args = args, data = data }
-
-  local job_id = vim.fn.jobstart(args, {
-    stdout_buffered = stdout_buffered,
-    on_stdout = function(code, data)
-      last_curl_response = data
-      on_stdout(code, data)
-    end,
-    on_stderr = function(_, data)
-      last_curl_response = data
-    end,
-  })
-
-  if data ~= nil then
-    vim.fn.chansend(job_id, vim.fn.json_encode(data))
-  end
-
-  vim.fn.chanclose(job_id, "stdin")
-
-  return job_id
-end
-
 function Ollama:fetch_models(callback)
   curl("/api/tags", nil, function(_, data)
     local models = {}
@@ -241,42 +213,5 @@ function Ollama:fetch_models(callback)
     callback(models)
   end, true)
 end
-
-vim.api.nvim_create_user_command("ChatDebugLastCurlRequest", function()
-  vim.print(last_curl_request)
-end, { nargs = 0 })
-vim.api.nvim_create_user_command("ChatDebugLastCurlResponse", function()
-  vim.print(last_curl_response)
-end, { nargs = 0 })
-
-vim.api.nvim_create_user_command("ChatDebugLastCurl", function()
-  if not last_curl_request then
-    vim.notify("No previous curl request", vim.log.levels.WARN)
-    return
-  end
-
-  local args = vim.deepcopy(last_curl_request.args)
-  local json = vim.fn.json_encode(last_curl_request.data)
-
-  -- Replace stdin body (@-) with the actual JSON payload.
-  for i, arg in ipairs(args) do
-    if arg == "@-" then
-      args[i] = json
-      args[i - 1] = "--data-binary"
-      break
-    end
-  end
-
-  -- Shell-escape every argument.
-  local escaped = {}
-  for _, arg in ipairs(args) do
-    table.insert(escaped, vim.fn.shellescape(arg))
-  end
-
-  local cmd = table.concat(escaped, " ")
-  vim.fn.setreg("+", cmd)
-  print(cmd)
-  vim.notify("Curl command copied to clipboard")
-end, {})
 
 return Ollama

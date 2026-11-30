@@ -231,30 +231,42 @@ function M.format_lines(lines, start_line)
   return table.concat(out, "\n")
 end
 
+local GLOB_MAGIC = {
+  ["^"] = true,
+  ["$"] = true,
+  ["("] = true,
+  [")"] = true,
+  ["%"] = true,
+  ["."] = true,
+  ["["] = true,
+  ["]"] = true,
+  ["+"] = true,
+  ["-"] = true,
+}
+
+---Convert a simple glob (`*`, `?`) to a Lua pattern. Other magic chars are escaped.
 function M.match_glob(path, glob)
   if not glob or glob == "" then
     return true
   end
-  
-  -- Validate and sanitize glob pattern to handle malformed patterns
-  local open_brackets = 0
+
+  local parts = {}
   for i = 1, #glob do
-    if string.sub(glob, i, i) == "[" then
-      open_brackets = open_brackets + 1
-    elseif string.sub(glob, i, i) == "]" then
-      open_brackets = open_brackets - 1
+    local c = glob:sub(i, i)
+    if c == "*" then
+      parts[#parts + 1] = ".*"
+    elseif c == "?" then
+      parts[#parts + 1] = "."
+    elseif GLOB_MAGIC[c] then
+      parts[#parts + 1] = "%" .. c
+    else
+      parts[#parts + 1] = c
     end
   end
-  
-  -- Reject malformed patterns with unmatched brackets
-  if open_brackets ~= 0 then
-    return false
-  end
-  
-  local pattern = "^"
-    .. glob:gsub("([%^%$%(%)%%%.%[%]%+%-%])", "%%%1"):gsub("%*", ".*"):gsub("%?", ".")
-    .. "$"
-  return path:match(pattern) ~= nil
+
+  local pattern = "^" .. table.concat(parts) .. "$"
+  local ok, matched = pcall(string.match, path, pattern)
+  return ok and matched ~= nil
 end
 
 function M.tonumber_arg(v, default)

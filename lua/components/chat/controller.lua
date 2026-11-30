@@ -5,22 +5,22 @@ local Toolkit = require("components.chat.toolkit")
 local PromptParser = require("components.chat.agents.prompt-parser")
 local log = require("utils.log")
 local Panel = require("utils.ui.panel")
-local Ollama = require("utils.classes.ollama")
+local Llm = require("utils.classes.llm.llm")
+local http = require("utils.http")
 local input = require("input")
 
 local toolkit = Toolkit:new()
 -- REVIEW(chat-tools): consider per-model tool subsets when wiring toolkit.list()
 -- into Ollama for small-context models. Arbitrary shell is forbidden by toolkit/_shared.
-local ollama = Ollama:new()
+local llm = Llm:new()
 local parser = PromptParser:new()
 
---ollama:select_model("gemma4:31b")
---ollama:select_model("qwen2.5-coder:3b")
---ollama:select_model("qwen3.5:9b")
---ollama:select_model("qwen3:4b")
---ollama:select_model("gemma3:1b")
-ollama:select_model("qwen3.5:9b")
-parser:select_model()
+--llm:select_model("gemma4:31b")
+--llm:select_model("qwen2.5-coder:3b")
+--llm:select_model("qwen3.5:9b")
+--llm:select_model("qwen3:4b")
+--llm:select_model("gemma3:1b")
+llm:select_model("qwen3.5:9b")
 
 local engine_prompt = {
   role = "system",
@@ -41,7 +41,7 @@ function ChatController.new(opts)
   vim.api.nvim_buf_set_option(buffer, "filetype", "chat")
   vim.api.nvim_buf_set_option(buffer, "modifiable", true)
 
-  local engine = { ollama = ollama }
+  local engine = { llm = llm }
   function engine.replace_variables(str, vars)
     return self.replace_variables(str, vars)
   end
@@ -75,7 +75,7 @@ function ChatController.new(opts)
     self.update_status("reasoning...")
     local prompt = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
 
-    -- Detect intent: manual override (a:/q:) takes precedence, otherwise use JEV model
+    -- Detect intent: manual override (a:/q:) takes precedence, otherwise classify via LLM
     parser:classify_prompt(prompt, function(detected_mode)
       -- Default to agent mode if classification fails or returns nil
       mode = detected_mode or "agent"
@@ -84,7 +84,7 @@ function ChatController.new(opts)
         role = "user",
         content = prompt,
       })
-      ollama:prompt({
+      llm:prompt({
         tools = toolkit.list(mode),
         messages = chat_history,
         on_stream = function(response)
@@ -107,7 +107,7 @@ function ChatController.new(opts)
   })
 
   vim.keymap.set("n", "<C-c>", function()
-    ollama:cancel()
+    llm:cancel()
   end, {
     buffer = buffer,
   })
@@ -122,22 +122,22 @@ function ChatController.new(opts)
       .. "["
       .. mode
       .. "]"
-      .. ollama:get_model()
+      .. llm:get_model()
       .. " - "
-      .. string.format("%.1f%%%%", ollama:get_context_usage())
+      .. string.format("%.1f%%%%", llm:get_context_usage())
       .. " - "
-      .. string.format("%.1f t/s", ollama:get_tokens_per_second())
+      .. string.format("%.1f t/s", llm:get_tokens_per_second())
       .. " ): "
       .. status
   end
 
   function self.show_model_selection_ui()
-    ollama:fetch_models(function(models)
+    llm:fetch_models(function(models)
       vim.ui.select(models, {
         prompt = "Select model:",
       }, function(choice)
         if choice then
-          ollama:select_model(choice)
+          llm:select_model(choice)
         end
       end)
     end)
@@ -145,7 +145,7 @@ function ChatController.new(opts)
 
   function self.set_model(model)
     if model and #model.args then
-      ollama:select_model(model.args)
+      llm:select_model(model.args)
     end
   end
 
@@ -157,6 +157,43 @@ function ChatController.new(opts)
   vim.api.nvim_create_user_command("ChatSelectModel", self.show_model_selection_ui, { nargs = 0 })
   vim.api.nvim_create_user_command("ChatSetModel", self.set_model, { nargs = 1 })
   vim.api.nvim_create_user_command("ChatNew", self.clear_chat_history, { nargs = 0 })
+
+  vim.api.nvim_create_user_command("ChatDebugLastCurlRequest", function()
+    vim.print(http.get_last_request())
+  end, { nargs = 0 })
+
+  vim.api.nvim_create_user_command("ChatDebugLastCurlResponse", function()
+    vim.print(http.get_last_response())
+  end, { nargs = 0 })
+
+  vim.api.nvim_create_user_command("ChatDebugLastCurl", function()
+    local last_curl_request = http.get_last_request()
+    if not last_curl_request or not last_curl_request.args then
+      vim.notify("No previous curl request", vim.log.levels.WARN)
+      return
+    end
+
+    local args = vim.deepcopy(last_curl_request.args)
+    local json = vim.fn.json_encode(last_curl_request.data)
+
+    for i, arg in ipairs(args) do
+      if arg == "@-" then
+        args[i] = json
+        args[i - 1] = "--data-binary"
+        break
+      end
+    end
+
+    local escaped = {}
+    for _, arg in ipairs(args) do
+      table.insert(escaped, vim.fn.shellescape(arg))
+    end
+
+    local cmd = table.concat(escaped, " ")
+    vim.fn.setreg("+", cmd)
+    print(cmd)
+    vim.notify("Curl command copied to clipboard")
+  end, {})
 end
 
 return ChatController

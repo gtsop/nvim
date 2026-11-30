@@ -203,6 +203,10 @@ function Xai:prompt(args)
 end
 
 function Xai:_on_stream_chunk(args, data, finish_once)
+  if self._cancelled then
+    return
+  end
+
   -- jobstart splits on newlines and drops them; re-join so SSE framing stays intact.
   self._sse_buf = self._sse_buf .. table.concat(data, "\n")
 
@@ -275,6 +279,10 @@ function Xai:_finish_stream(args)
   self.finished_at = vim.uv.hrtime()
   self.prompt_job_id = nil
 
+  if self._cancelled then
+    return
+  end
+
   -- Flush a trailing non-SSE error body that never ended with a newline.
   if self.response == "" and self._sse_buf ~= "" and not self._sse_buf:match("^data:") then
     local ok, decoded = pcall(vim.fn.json_decode, self._sse_buf)
@@ -306,6 +314,9 @@ function Xai:_finish_stream(args)
     })
 
     for _, call in ipairs(calls) do
+      if self._cancelled then
+        return
+      end
       local name = call["function"].name
       local tool_args = decode_tool_arguments(call["function"].arguments)
       local ok, result = pcall(args.on_call_tool, name, tool_args)
@@ -320,6 +331,9 @@ function Xai:_finish_stream(args)
       })
     end
 
+    if self._cancelled then
+      return
+    end
     self:prompt(args)
   else
     table.insert(args.messages, {
@@ -341,13 +355,18 @@ function Xai:decide(args)
 end
 
 function Xai:cancel()
-  if self.prompt_job_id then
-    self._cancelled = true
-    vim.fn.jobstop(self.prompt_job_id)
-    self.prompt_job_id = nil
-    if self.on_end then
-      self.on_end(self.response)
-    end
+  self._cancelled = true
+  if not self.prompt_job_id then
+    return
+  end
+
+  vim.fn.jobstop(self.prompt_job_id)
+  self.prompt_job_id = nil
+
+  local on_end = self.on_end
+  self.on_end = nil
+  if on_end then
+    on_end(self.response)
   end
 end
 

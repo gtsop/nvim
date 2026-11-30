@@ -35,6 +35,7 @@ local chat_history = { engine_prompt }
 
 function ChatController.new(opts)
   local self = setmetatable({ ide = opts.ide, panel = opts.panel }, ChatController)
+  local window_width = opts.window_width or 100
 
   local buffer = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_name(buffer, "chat")
@@ -52,15 +53,25 @@ function ChatController.new(opts)
     table.insert(chat_history, obj)
   end
 
+  function self.expand()
+    self.panel:set_width(math.floor(vim.o.columns / 2))
+  end
+
+  function self.collapse()
+    self.panel:set_width(window_width)
+  end
+
   local panel = self.panel:register("chat", {
     buffer = buffer,
     on_enter = function()
       vim.api.nvim_set_option_value("wrap", true, {
         win = self.panel.window,
       })
-      self.panel:set_width(50)
+      self.expand()
     end,
-    on_leave = function() end,
+    on_leave = function()
+      self.collapse()
+    end,
     on_close = function() end,
   })
 
@@ -71,12 +82,21 @@ function ChatController.new(opts)
   vim.api.nvim_create_user_command("ChatShow", self.show, { nargs = 0 })
 
   local mode = "agent"
+  local request_id = 0
+
   vim.keymap.set("n", "<CR>", function()
+    request_id = request_id + 1
+    local this_request = request_id
+
     self.update_status("reasoning...")
     local prompt = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
 
     -- Detect intent: manual override (a:/q:) takes precedence, otherwise classify via LLM
     parser:classify_prompt(prompt, function(detected_mode)
+      if this_request ~= request_id then
+        return
+      end
+
       -- Default to agent mode if classification fails or returns nil
       mode = detected_mode or "agent"
 
@@ -88,13 +108,22 @@ function ChatController.new(opts)
         tools = toolkit.list(mode),
         messages = chat_history,
         on_stream = function(response)
+          if this_request ~= request_id then
+            return
+          end
           engine.print_text(response)
         end,
         on_end = function(response)
+          if this_request ~= request_id then
+            return
+          end
           self.update_status("ok")
           engine.print_text(response)
         end,
         on_call_tool = function(tool_name, tool_args)
+          if this_request ~= request_id then
+            return "cancelled"
+          end
           self.update_status("[tool][start] " .. tool_name)
           local result = toolkit.exec(tool_name, tool_args, self.ide)
           self.update_status("[tool][end] " .. tool_name)
@@ -106,10 +135,15 @@ function ChatController.new(opts)
     buffer = buffer,
   })
 
-  vim.keymap.set("n", "<C-c>", function()
+  vim.keymap.set({ "n", "i" }, "<C-c>", function()
+    request_id = request_id + 1
+    parser:cancel()
     llm:cancel()
+    self.update_status("cancelled")
   end, {
     buffer = buffer,
+    silent = true,
+    nowait = true,
   })
 
   function self.print_history()

@@ -37,6 +37,7 @@ function Ollama:new(args)
     on_stream = nil,
     prompt_job_id = nil,
     response = "",
+    _cancelled = false,
   }, Ollama)
 end
 
@@ -59,6 +60,7 @@ function Ollama:prompt(args)
   self.on_stream = args.on_stream
   self.response = ""
   self.tool_calls = {}
+  self._cancelled = false
 
   -- REVIEW(chat-tools): tool loop is sync-only today; async tools (grep via vim.system)
   -- need continuation support. Also consider per-model tool subsets, result truncation,
@@ -72,6 +74,10 @@ function Ollama:prompt(args)
     -- think = true,
     tools = args.tools,
   }, function(_, data)
+    if self._cancelled then
+      return
+    end
+
     for _, line in ipairs(data) do
       if line and line ~= "" then
         local ok, decoded = pcall(vim.fn.json_decode, line)
@@ -99,6 +105,10 @@ function Ollama:prompt(args)
             self.eval_duration = decoded.eval_duration
             self.prompt_job_id = nil
 
+            if self._cancelled then
+              return
+            end
+
             if #self.tool_calls > 0 then
               table.insert(args.messages, {
                 role = "assistant",
@@ -107,6 +117,9 @@ function Ollama:prompt(args)
               })
 
               for _, call in ipairs(self.tool_calls) do
+                if self._cancelled then
+                  return
+                end
                 local name = call["function"].name
                 local tool_args = call["function"].arguments or {}
 
@@ -119,6 +132,9 @@ function Ollama:prompt(args)
                 })
               end
 
+              if self._cancelled then
+                return
+              end
               self:prompt(args)
             else
               table.insert(args.messages, {
@@ -142,11 +158,17 @@ function Ollama:decide(args)
     return
   end
 
+  self.on_end = nil
+  self._cancelled = false
+
   self.prompt_job_id = curl("/v1/systemone", {
     state = args.state,
     model = self.model,
     questions = args.questions,
   }, function(_, data)
+    if self._cancelled then
+      return
+    end
     if type(data[1]) == "string" then
       local ok, decoded = pcall(vim.json.decode, data[1])
       if not ok then
@@ -154,6 +176,7 @@ function Ollama:decide(args)
       end
       data = decoded
     end
+    self.prompt_job_id = nil
     if args.on_end then
       args.on_end(data.answers, data)
     end
@@ -161,9 +184,19 @@ function Ollama:decide(args)
 end
 
 function Ollama:cancel()
-  if self.prompt_job_id then
-    vim.fn.jobstop(self.prompt_job_id)
-    self.on_end(self.response)
+  if not self.prompt_job_id then
+    self._cancelled = true
+    return
+  end
+
+  self._cancelled = true
+  vim.fn.jobstop(self.prompt_job_id)
+  self.prompt_job_id = nil
+
+  local on_end = self.on_end
+  self.on_end = nil
+  if on_end then
+    on_end(self.response)
   end
 end
 

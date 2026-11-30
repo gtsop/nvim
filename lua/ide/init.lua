@@ -31,7 +31,11 @@ vim.keymap.set("n", "gtt", "<esc>:BridgeEditTestFile<cr>")
 ---------------------------
 -- Chat
 ---------------------------
-require("components.chat.controller").new({ ide = ide, panel = leftPanel })
+require("components.chat.controller").new({
+  ide = ide,
+  panel = leftPanel,
+  window_width = 60,
+})
 
 vim.keymap.set("n", "gtl", "<esc>:ChatShow<cr>")
 

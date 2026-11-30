@@ -72,4 +72,8 @@ function PromptParser:get_model()
   return self.llm:get_model()
 end
 
+function PromptParser:cancel()
+  self.llm:cancel()
+end
+
 return PromptParser

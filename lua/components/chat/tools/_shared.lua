@@ -11,16 +11,7 @@ local M = {
   _enabled = false,
 }
 
-M.IGNORE_DIRS = {
-  ".git",
-  "node_modules",
-  "dist",
-  "build",
-  "coverage",
-  ".venv",
-  "__pycache__",
-  ".pytest_cache",
-}
+M.IGNORE_DIRS = require("utils.ignore")
 
 M.DEFAULTS = {
   list_limit = 100,

@@ -1,3 +1,5 @@
+local list_ignore = require("utils.ignore")
+
 local M = {}
 M.__index = M
 
@@ -9,32 +11,22 @@ function M.new(args)
   -- REVIEW(chat-tools): extract a sync (or callback-free wait) shared grep helper with
   -- path/glob/limit params so project.grep and FindText share one implementation.
   function self.grep_async(pattern, callback)
-    vim.system({
+    local cmd = {
       "grep",
       "-R",
       "-n",
       "-H",
       "--color=never",
-      "--exclude-dir",
-      "node_modules",
-      "--exclude-dir",
-      ".git",
-      "--exclude-dir",
-      "build",
-      "--exclude-dir",
-      "dist",
-      "--exclude-dir",
-      "coverage",
-      "--exclude-dir",
-      ".venv",
-      "--exclude-dir",
-      "__pycache__",
-      "--exclude-dir",
-      ".pytest_cache",
-      "-e",
-      pattern,
-      root_dir,
-    }, { text = true }, function(res)
+    }
+    for _, dir in ipairs(list_ignore) do
+      table.insert(cmd, "--exclude-dir")
+      table.insert(cmd, dir)
+    end
+    table.insert(cmd, "-e")
+    table.insert(cmd, pattern)
+    table.insert(cmd, root_dir)
+
+    vim.system(cmd, { text = true }, function(res)
       vim.schedule(function()
         if res.code == 0 or res.code == 1 then
           callback(res.stdout)

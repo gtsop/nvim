@@ -1,4 +1,4 @@
-local list_ignore = { ".git", "node_modules", "build", "coverage", ".venv" }
+local list_ignore = require("utils.ignore")
 
 local function list_dir_contents(path, opts)
   -- Remove trailing slash

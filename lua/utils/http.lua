@@ -1,5 +1,7 @@
 local M = {}
 
+local utf8util = require("utils.utf8")
+
 local last_curl_request = {}
 local last_curl_response = {}
 
@@ -32,6 +34,10 @@ function M.curl(opts)
     })
   end
 
+  if opts.data ~= nil then
+    utf8util.sanitize_deep(opts.data)
+  end
+
   last_curl_request = { args = args, data = opts.data }
 
   local job_id = vim.fn.jobstart(args, {
@@ -51,7 +57,13 @@ function M.curl(opts)
   })
 
   if opts.data ~= nil then
-    vim.fn.chansend(job_id, vim.fn.json_encode(opts.data))
+    local ok, encoded = pcall(vim.fn.json_encode, opts.data)
+    if not ok then
+      vim.notify("http.curl: failed to encode request: " .. tostring(encoded), vim.log.levels.ERROR)
+      pcall(vim.fn.jobstop, job_id)
+      return job_id
+    end
+    vim.fn.chansend(job_id, encoded)
   end
 
   vim.fn.chanclose(job_id, "stdin")

@@ -5,6 +5,7 @@
 -- 2) No LLM-driven shell. Processes may only run as fixed argv lists through
 --    run_argv(), with an allowlisted binary basename (never bash/sh -c / strings).
 local state = require("state")
+local utf8util = require("utils.utf8")
 
 local M = {
   _enabled = false,
@@ -216,10 +217,12 @@ function M.truncate_text(s, max_bytes)
   if not s then
     return ""
   end
+  s = utf8util.sanitize(s)
   if #s <= max_bytes then
     return s
   end
-  return s:sub(1, max_bytes) .. string.format("\n... truncated (%d more bytes)", #s - max_bytes)
+  local cut = utf8util.prefix_len(s, max_bytes)
+  return s:sub(1, cut) .. string.format("\n... truncated (%d more bytes)", #s - cut)
 end
 
 function M.format_lines(lines, start_line)
@@ -320,9 +323,23 @@ function M.read_lines(path)
   if vim.fn.filereadable(resolved) ~= 1 then
     return nil, "ArgError: not a readable file"
   end
+  local fd = io.open(resolved, "rb")
+  if not fd then
+    return nil, "Error: failed to read " .. M.relativize(resolved)
+  end
+  local sample = fd:read(8192) or ""
+  fd:close()
+  if utf8util.is_binary(sample) then
+    return nil, "Error: refusing to read binary file " .. M.relativize(resolved)
+  end
   local ok, lines = pcall(vim.fn.readfile, resolved)
   if not ok then
     return nil, "Error: failed to read " .. M.relativize(resolved)
+  end
+  for i, line in ipairs(lines) do
+    if type(line) == "string" then
+      lines[i] = utf8util.sanitize(line)
+    end
   end
   return lines, nil
 end
@@ -516,10 +533,19 @@ function M.run_argv(argv, opts)
     timeout = opts.timeout_ms or M.DEFAULTS.process_timeout_ms,
   }):wait()
 
+  local stdout = result.stdout or ""
+  local stderr = result.stderr or ""
+  if utf8util.is_binary(stdout:sub(1, 8192)) then
+    stdout = "Error: command output looks binary and was omitted"
+  else
+    stdout = utf8util.sanitize(stdout)
+  end
+  stderr = utf8util.sanitize(stderr)
+
   return {
     code = result.code or -1,
-    stdout = result.stdout or "",
-    stderr = result.stderr or "",
+    stdout = stdout,
+    stderr = stderr,
     signal = result.signal,
   }, nil
 end

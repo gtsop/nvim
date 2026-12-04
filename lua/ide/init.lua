@@ -38,6 +38,9 @@ require("components.chat.controller").new({
 })
 
 vim.keymap.set("n", "gtl", "<esc>:ChatShow<cr>")
+-- ':' from visual mode so '< '> are set before ChatPinSelection reads them.
+vim.keymap.set("x", "gtl", ":ChatPinSelection<CR>", { silent = true, desc = "Pin visual selection for the LLM" })
+vim.keymap.set("n", "gtL", "<cmd>ChatClearSelection<CR>", { silent = true, desc = "Clear pinned visual selection" })
 
 ---------------------------
 -- EXPLORER
@@ -175,7 +178,7 @@ end
 -- create_file_silent(path), delete_file_silent(path), move_file_silent(path, new_path),
 -- copy_file_silent(path, new_path) — so chat tools can stop reimplementing FS ops locally.
 -- Also add is_under_project(path) that does not require the file to already exist
--- (unlike is_project_file), plus get_selection() / get_buffer_range(bufnr, start, end).
+-- (unlike is_project_file), plus get_buffer_range(bufnr, start, end).
 function M.create_file(path, callback)
   local dir
   if utils.is_dir(path) then

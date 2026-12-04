@@ -3,6 +3,7 @@ ChatController.__index = ChatController
 
 local Toolkit = require("components.chat.toolkit")
 local PromptParser = require("components.chat.agents.prompt-parser")
+local selection = require("utils.selection")
 local log = require("utils.log")
 local Panel = require("utils.ui.panel")
 local Llm = require("utils.classes.llm.llm")
@@ -28,6 +29,7 @@ local engine_prompt = {
 You are an IDE integrated coding assistant.
 When asked reply with concice answers, don't be overly verbose unless explicitly asked so by the user
 When writting code, refrain from writting too many explanatory comments
+When a user message includes a "[pinned selection]" note, call ide.get_selection and use that text as the selected code.
 ]],
 }
 
@@ -81,6 +83,18 @@ function ChatController.new(opts)
 
   vim.api.nvim_create_user_command("ChatShow", self.show, { nargs = 0 })
 
+  self.pin_selection = require("components.chat.actions.pin-selection").create(nil, nil, self)
+  self.clear_selection = require("components.chat.actions.clear-selection").create(nil, nil, self)
+
+  vim.api.nvim_create_user_command("ChatPinSelection", self.pin_selection, {
+    range = true,
+    desc = "Pin the visual selection for the LLM",
+  })
+  vim.api.nvim_create_user_command("ChatClearSelection", self.clear_selection, {
+    nargs = 0,
+    desc = "Clear the pinned visual selection",
+  })
+
   local mode = "agent"
   local request_id = 0
 
@@ -100,9 +114,15 @@ function ChatController.new(opts)
       -- Default to agent mode if classification fails or returns nil
       mode = detected_mode or "agent"
 
+      local content = prompt
+      local hint = selection.hint()
+      if type(hint) == "string" and hint ~= "" then
+        content = hint .. "\n\n" .. prompt
+      end
+
       table.insert(chat_history, {
         role = "user",
-        content = prompt,
+        content = content,
       })
       llm:prompt({
         tools = toolkit.list(mode),
@@ -117,6 +137,7 @@ function ChatController.new(opts)
           if this_request ~= request_id then
             return
           end
+          selection.clear()
           self.update_status("ok")
           engine.print_text(response)
         end,

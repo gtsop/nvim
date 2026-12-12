@@ -69,7 +69,7 @@ function Ollama:prompt(args)
     format = args.format,
     messages = args.messages,
     model = self.model,
-    options = { temperature = 0.2, num_ctx = 32768 },
+    options = { temperature = 0.2, num_ctx = 65536 },
     stream = true,
     -- think = true,
     tools = args.tools,

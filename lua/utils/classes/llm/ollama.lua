@@ -212,7 +212,7 @@ end
 
 function Ollama:get_context_usage()
   local context_length = get_context_length(self.model_info)
-  local latest_tokens = self.prompt_eval_count
+  local latest_tokens = self.eval_count
   if not context_length or not latest_tokens then
     return 0
   end

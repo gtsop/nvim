@@ -371,7 +371,7 @@ function Xai:cancel()
 end
 
 function Xai:get_context_usage()
-  local latest_tokens = self.prompt_tokens
+  local latest_tokens = self.prompt_tokens + self.completion_tokens
   if not self.context_length or not latest_tokens then
     return 0
   end

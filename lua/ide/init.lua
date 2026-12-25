@@ -263,6 +263,10 @@ function M.is_project_file(path)
   return vim.fn.filereadable(absolute_path) == 1
 end
 
+function M.get_project_files()
+  return state.get_project_files()
+end
+
 function M.get_current_file()
   return vim.api.nvim_buf_get_name(0)
 end

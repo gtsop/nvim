@@ -3,13 +3,6 @@ local utils = require("utils")
 local input = require("input")
 local ide = require("ide")
 
-local function get_project_files()
-  local project_dir = state.get_project_dir()
-  local files = utils.list_dir_files(project_dir, true)
-
-  return files
-end
-
 local function show_ui(files)
   local project_dir = state.get_project_dir()
   local stripped = utils.tbl_strip_prefix(files, project_dir .. "/")
@@ -35,7 +28,7 @@ local function show_ui(files)
 end
 
 vim.api.nvim_create_user_command("FileFinderShow", function()
-  local files = get_project_files()
+  local files = ide.get_project_files()
 
   show_ui(files)
 end, { nargs = 0 })

@@ -26,6 +26,10 @@ function M.detect_project_dir()
   end
 end
 
+function M.get_project_files()
+  return utils.list_dir_files(project_dir, true)
+end
+
 M.detect_project_dir()
 
 return M

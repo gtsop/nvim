@@ -20,7 +20,7 @@ _G.vim = {
     end,
   }),
   keymap = {
-    set = function()
+    set = function(...)
       return 1
     end,
   },

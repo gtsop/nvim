@@ -14,7 +14,7 @@ describe("FindFile Model", function()
     assert.is_table(m)
   end)
 
-  it("returns the project files", function()
+  test(".get_files() returns the project files", function()
     local m = Model.new({})
 
     assert.are.same(m.get_files(), { "foo.lua", "bar.lua" })

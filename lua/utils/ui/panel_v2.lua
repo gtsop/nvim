@@ -23,6 +23,10 @@ function Panel:new(args)
   vim.api.nvim_set_option_value("wrap", false, { win = this.window })
   this.group = vim.api.nvim_create_augroup((args.name .. "_%d"):format(this.window), { clear = true })
 
+  if args.height then
+    this:set_height(args.height)
+  end
+
   vim.api.nvim_create_autocmd("WinEnter", {
     group = this.group,
     callback = function()
@@ -78,26 +82,32 @@ function Panel:close()
 end
 
 function Panel:win_enter()
-  if vim.api.nvim_get_current_win() == self.window then
-    if self.apps[self.active_app].on_enter then
-      self.apps[self.active_app].on_enter()
+  if self.active_app then
+    if vim.api.nvim_get_current_win() == self.window then
+      if self.apps[self.active_app].on_enter then
+        self.apps[self.active_app].on_enter()
+      end
     end
   end
 end
 
 function Panel:win_leave()
-  if vim.api.nvim_get_current_win() == self.window then
-    if self.apps[self.active_app].on_leave then
-      self.apps[self.active_app].on_leave()
+  if self.active_app then
+    if vim.api.nvim_get_current_win() == self.window then
+      if self.apps[self.active_app].on_leave then
+        self.apps[self.active_app].on_leave()
+      end
     end
   end
 end
 
 function Panel:win_closed(args)
-  local event_win = tonumber(args.match)
-  if event_win == self.window then
-    if self.apps[self.active_app].on_close then
-      self.apps[self.active_app].on_close()
+  if self.active_app then
+    local event_win = tonumber(args.match)
+    if event_win == self.window then
+      if self.apps[self.active_app].on_close then
+        self.apps[self.active_app].on_close()
+      end
     end
   end
 end
@@ -111,6 +121,13 @@ function Panel:set_width(width)
     return
   end
   vim.api.nvim_win_set_width(self.window, width)
+end
+
+function Panel:set_height(height)
+  if not self.window then
+    return
+  end
+  vim.api.nvim_win_set_height(self.window, height)
 end
 
 return Panel

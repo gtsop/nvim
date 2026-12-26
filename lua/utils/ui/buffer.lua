@@ -28,18 +28,14 @@ function M.new(opts)
     set_modifiable(opts.modifiable)
   end
 
-  function self.write(text)
+  function self.write(lines)
     set_modifiable(true)
 
-    vim.api.nvim_buf_set_lines(self.id, 0, -1, false, text)
+    vim.api.nvim_buf_set_lines(self.id, 0, -1, false, lines)
 
     if opts.modifiable ~= nil then
       set_modifiable(opts.modifiable)
     end
-  end
-
-  function self.writeLines(lines)
-    self.write(table.concat(lines, "\n"))
   end
 
   return self

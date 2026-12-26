@@ -13,6 +13,11 @@ local leftPanel = Panel:new({
   position = "left",
 })
 
+local bottomPanel = Panel:new({
+  name = "bottom_panel",
+  position = "bottom",
+})
+
 require("components.image-paste.controller")
 
 ---------------------------
@@ -54,6 +59,13 @@ require("components.explorer.controller").new({
 
 vim.keymap.set("n", "gte", "<esc>:ExplorerFindFile<cr>")
 vim.keymap.set("n", "<Leader>e", "<esc>:ExplorerShow<cr>")
+
+---------------------------
+-- FindFile
+---------------------------
+local findFile = require("components.find-file.controller").new({
+  panel = bottomPanel,
+})
 
 ---------------------------
 -- FindText

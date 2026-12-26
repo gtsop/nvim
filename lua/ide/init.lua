@@ -16,6 +16,7 @@ local leftPanel = Panel:new({
 local bottomPanel = Panel:new({
   name = "bottom_panel",
   position = "bottom",
+  autoclose = true,
 })
 
 require("components.image-paste.controller")

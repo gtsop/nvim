@@ -11,42 +11,46 @@ function Panel:new(args)
     args = { name = "default_panel" }
   end
 
+  this:ensure_window(args)
+
+  return setmetatable(this, Panel)
+end
+
+function Panel:ensure_window(args)
   if args.position == "bottom" then
     vim.cmd("botright split")
   elseif args.position == "left" then
     vim.cmd("vsplit")
   end
 
-  this.window = vim.api.nvim_get_current_win() or 1
-  vim.api.nvim_set_option_value("number", false, { win = this.window })
-  vim.api.nvim_set_option_value("relativenumber", false, { win = this.window })
-  vim.api.nvim_set_option_value("wrap", false, { win = this.window })
-  this.group = vim.api.nvim_create_augroup((args.name .. "_%d"):format(this.window), { clear = true })
+  self.window = vim.api.nvim_get_current_win() or 1
+  vim.api.nvim_set_option_value("number", false, { win = self.window })
+  vim.api.nvim_set_option_value("relativenumber", false, { win = self.window })
+  vim.api.nvim_set_option_value("wrap", false, { win = self.window })
+  self.group = vim.api.nvim_create_augroup((args.name .. "_%d"):format(self.window), { clear = true })
 
   if args.height then
-    this:set_height(args.height)
+    self:set_height(args.height)
   end
 
   vim.api.nvim_create_autocmd("WinEnter", {
-    group = this.group,
+    group = self.group,
     callback = function()
-      this:win_enter()
+      self:win_enter()
     end,
   })
   vim.api.nvim_create_autocmd("WinLeave", {
-    group = this.group,
+    group = self.group,
     callback = function()
-      this:win_leave()
+      self:win_leave()
     end,
   })
   vim.api.nvim_create_autocmd("WinClosed", {
-    group = this.group,
+    group = self.group,
     callback = function(opts)
-      this:win_closed(opts)
+      self:win_closed(opts)
     end,
   })
-
-  return setmetatable(this, Panel)
 end
 
 function Panel:register(name, args)

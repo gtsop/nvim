@@ -34,6 +34,6 @@ describe("FindFile View", function()
 
     v.show()
 
-    assert.spy(panel.open).was_called_with(panel, "find-file")
+    assert.spy(panel.register).was_called()
   end)
 end)

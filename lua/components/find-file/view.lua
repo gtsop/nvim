@@ -10,16 +10,14 @@ function M.new(opts)
 
   local buffer = Buffer.new({ filetype = "find-file", modifiable = false })
 
-  self.panel:register("find-file", {
-    buffer = buffer.id,
-  })
-
   function self.render(files)
     buffer.write(files)
   end
 
   function self.show()
-    self.panel:open("find-file")
+    self.panel:register("find-file", {
+      buffer = buffer.id,
+    })
   end
 
   return self

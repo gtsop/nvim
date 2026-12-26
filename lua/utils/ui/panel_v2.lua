@@ -5,18 +5,19 @@ function Panel:new(args)
   local this = setmetatable({
     apps = {},
     active_app = nil,
+    init_args = args or { name = "default_panel" },
   }, Panel)
-
-  if not args then
-    args = { name = "default_panel" }
-  end
-
-  this:ensure_window(args)
 
   return setmetatable(this, Panel)
 end
 
-function Panel:ensure_window(args)
+function Panel:ensure_window()
+  local args = self.init_args
+
+  if self.window then
+    return
+  end
+
   if args.position == "bottom" then
     vim.cmd("botright split")
   elseif args.position == "left" then
@@ -55,6 +56,8 @@ end
 
 function Panel:register(name, args)
   self.apps[name] = args
+
+  self:ensure_window()
 
   if not self.active_app then
     self.active_app = name

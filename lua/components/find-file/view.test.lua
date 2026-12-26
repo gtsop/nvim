@@ -26,6 +26,8 @@ describe("FindFile View", function()
     assert.spy(buffer.write).was_called_with({
       "foo.lua",
       "bar.lua",
+      "-------",
+      ">>>  ",
     })
   end)
 

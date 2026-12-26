@@ -19,6 +19,8 @@ _G.vim = {
       return t[k]
     end,
   }),
+  on_key = function(...) end,
+  cmd = function(...) end,
   keymap = {
     set = function(...)
       return 1

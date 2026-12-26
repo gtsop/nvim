@@ -45,9 +45,9 @@ describe("Buffer", function()
 
     local buffer = Buffer.new()
 
-    buffer.write("hello")
+    buffer.write({ "hello" })
 
-    assert.spy(s).was_called_with(fake_buffer, 0, -1, false, "hello")
+    assert.spy(s).was_called_with(fake_buffer, 0, -1, false, { "hello" })
   end)
 
   test(".write() preserves the modifiable state", function()
@@ -55,7 +55,7 @@ describe("Buffer", function()
 
     local writable = Buffer.new({ modifiable = false })
 
-    writable.write("test")
+    writable.write({ "test" })
 
     assert.spy(s).was_last_called_with(fake_buffer, "modifiable", false)
   end)

@@ -13,6 +13,7 @@ mock_require("utils.ui.buffer", {
 local function create_mock_buffer(before_each, after_each)
   before_each(function()
     mockBuffer.write = spy.new(function() end)
+    mockBuffer.set_cursor = spy.new(function() end)
   end)
 
   after_each(function() end)

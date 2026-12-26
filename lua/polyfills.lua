@@ -61,3 +61,38 @@ function table.reverse(t)
   end
   return r
 end
+
+function table.merge(...)
+  local result = {}
+
+  for i = 1, select("#", ...) do
+    local arr = select(i, ...)
+
+    for j = 1, #arr do
+      result[#result + 1] = arr[j]
+    end
+  end
+
+  return result
+end
+
+function table.slice(arr, first, last)
+  first = first or 1
+  last = last or #arr
+
+  if first < 0 then
+    first = #arr + first + 1
+  end
+
+  if last < 0 then
+    last = #arr + last + 1
+  end
+
+  local result = {}
+
+  for i = math.max(1, first), math.min(last, #arr) do
+    result[#result + 1] = arr[i]
+  end
+
+  return result
+end

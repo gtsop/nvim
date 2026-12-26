@@ -1,7 +1,11 @@
+---@class utils.ui.Buffer
+
 local M = {}
 M.__index = M
 
+---@return utils.ui.Buffer
 function M.new(opts)
+  ---@class utils.ui.Buffer
   local self = setmetatable({}, M)
 
   if not opts then
@@ -35,6 +39,18 @@ function M.new(opts)
 
     if opts.modifiable ~= nil then
       set_modifiable(opts.modifiable)
+    end
+  end
+
+  function self.set_cursor(position)
+    local lines = vim.api.nvim_buf_get_lines(self.id, 0, -1, false)
+    local win_id = vim.api.nvim_get_current_win()
+
+    if position == "end" then
+      local last_row = #lines
+      local last_col = #lines[last_row]
+
+      vim.api.nvim_win_set_cursor(win_id, { last_row, last_col })
     end
   end
 

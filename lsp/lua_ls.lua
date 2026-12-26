@@ -21,6 +21,7 @@ return {
           "before_each",
           "describe",
           "it",
+          "test",
           "stub",
           "vim",
         },

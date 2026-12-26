@@ -4,11 +4,8 @@ ChatController.__index = ChatController
 local Toolkit = require("components.chat.toolkit")
 local PromptParser = require("components.chat.agents.prompt-parser")
 local selection = require("utils.selection")
-local log = require("utils.log")
-local Panel = require("utils.ui.panel")
 local Llm = require("utils.classes.llm.llm")
 local http = require("utils.http")
-local input = require("input")
 
 local toolkit = Toolkit:new()
 -- REVIEW(chat-tools): consider per-model tool subsets when wiring toolkit.list()

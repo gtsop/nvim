@@ -3,9 +3,13 @@
 local M = {}
 M.__index = M
 
+---@class BufferArgs
+---@field filetype? string
+---@field modifiable? boolean
+
+---@param opts BufferArgs
 ---@return utils.ui.Buffer
 function M.new(opts)
-  ---@class utils.ui.Buffer
   local self = setmetatable({}, M)
 
   if not opts then
@@ -42,9 +46,22 @@ function M.new(opts)
     end
   end
 
+  function self.set_height(height)
+    local win_id = vim.fn.bufwinid(self.id)
+    if win_id == -1 then
+      return
+    end
+
+    vim.api.nvim_win_set_height(win_id, height)
+  end
+
   function self.set_cursor(position)
+    local win_id = vim.fn.bufwinid(self.id)
+    if win_id == -1 then
+      return
+    end
+
     local lines = vim.api.nvim_buf_get_lines(self.id, 0, -1, false)
-    local win_id = vim.api.nvim_get_current_win()
 
     if position == "end" then
       local last_row = #lines

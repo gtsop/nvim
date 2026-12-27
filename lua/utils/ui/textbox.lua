@@ -8,6 +8,13 @@ local up_code = vim.api.nvim_replace_termcodes("<Up>", true, false, true)
 local down_code = vim.api.nvim_replace_termcodes("<Down>", true, false, true)
 local ctrl_c = vim.api.nvim_replace_termcodes("<C-C>", true, false, true)
 
+---@class TextboxArgs
+---@field on_change? fun(value: string)
+---@field on_key_pressed? fun(raw: string)
+---@field on_leave? fun()
+---@field on_submit? fun(value: string)
+
+---@param args TextboxArgs
 function M.new(args)
   local self = setmetatable({}, M)
 
@@ -61,7 +68,6 @@ function M.new(args)
           on_change()
         end
       else
-        print("raw", raw)
         input_str = input_str .. raw
         on_change()
       end
@@ -73,7 +79,7 @@ function M.new(args)
   end
 
   function self.blur()
-    cleanup()
+    on_leave()
   end
 
   return self

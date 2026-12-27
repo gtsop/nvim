@@ -28,6 +28,7 @@ function Panel:ensure_window()
   vim.api.nvim_set_option_value("number", false, { win = self.window })
   vim.api.nvim_set_option_value("relativenumber", false, { win = self.window })
   vim.api.nvim_set_option_value("wrap", false, { win = self.window })
+  vim.api.nvim_set_option_value("winfixheight", true, { win = self.window })
   self.group = vim.api.nvim_create_augroup((args.name .. "_%d"):format(self.window), { clear = true })
 
   if args.height then

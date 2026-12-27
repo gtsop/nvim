@@ -120,6 +120,9 @@ function M.subsequence_score(sequence_str, test_str, case_sensitive)
   }
 end
 
+---@param tbl table
+---@param subsequence string
+---@returns RankedItem[]
 function M.rank_by_subsequence(tbl, subsequence)
   local rank = {}
 
